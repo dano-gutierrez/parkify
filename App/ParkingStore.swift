@@ -145,7 +145,7 @@ struct Departure: Codable {
   }
   func select(_ point: Point) {
     selected = point
-    options = Array((city?.nearby(point, radius: 35) ?? []).prefix(16))
+    options = Array((city?.nearby(point, radius: 35, streetEdgesOnly: true) ?? []).prefix(16))
     chosen = options.first
   }
   func cancelSelection() {
@@ -289,7 +289,7 @@ struct Departure: Codable {
     guard let city = City(), !city.stale else { return [] }
     var found: [Alternative] = []
     let blockMove = Parking.evaluate(session, now: now, permit: permit, holidays: city.holidays, lookAhead: 4).event.requiresBlockMove
-    let curbs = city.nearby(session.point, radius: 430)
+    let curbs = city.nearby(session.point, radius: 430, streetEdgesOnly: true)
     var byRules: [[Rule]: Verdict] = [:]
     for curb in curbs {
       let anchor = session.point.nearest(on: curb.line)

@@ -133,6 +133,42 @@ create table meta(name text primary key, value text);
 SIDES = {"north":"N","south":"S","east":"E","west":"W","northeast":"NE","northwest":"NW","southeast":"SE","southwest":"SW"}
 
 
+def build_street_edges(db):
+    """Index block perimeters separately from islands and other right-of-way features."""
+    url = "https://services.sfmta.com/arcgis/rest/services/ROW/rightofway/MapServer/1/query"
+    where = "STATUS='Active' AND BLOCKFACE_ID IS NOT NULL"
+
+    def query(**params):
+        data = json.loads(fetch(url + "?" + urllib.parse.urlencode({"f": "json", **params})))
+        if "error" in data:
+            raise ValueError(data["error"])
+        return data
+
+    count = query(where=where, returnCountOnly="true")["count"]
+    street, other = set(), set()
+    last = seen = 0
+    while seen < count:
+        page = query(where=f"{where} AND OBJECTID>{last}", orderByFields="OBJECTID",
+                     resultRecordCount=5000, outFields="OBJECTID,BLOCKFACE_ID,CBB_TYPE",
+                     returnGeometry="false")["features"]
+        if not page:
+            break
+        for feature in page:
+            row = feature["attributes"]
+            if row["OBJECTID"] <= last:
+                raise ValueError("Unordered right-of-way inventory")
+            last = row["OBJECTID"]
+            block = row["BLOCKFACE_ID"].strip().lower()
+            if block:
+                (street if row["CBB_TYPE"] == "BLK" else other).add(block)
+        seen += len(page)
+    street -= other
+    if seen != count or len(street) < 10000 or not other:
+        raise ValueError("Incomplete right-of-way inventory")
+    db.execute("create table street_edge(block text primary key collate nocase) without rowid")
+    db.executemany("insert into street_edge values(?)", ((block,) for block in sorted(street)))
+
+
 class Builder:
     def __init__(self, db):
         self.db = db
@@ -307,6 +343,10 @@ def build(out):
     db.executescript("pragma journal_mode=off; pragma synchronous=off;" + SCHEMA)
     b=Builder(db)
     b.curbs()
+    build_street_edges(db)
+    matched = db.execute("select count(*) from zone z join street_edge e on e.block=z.block").fetchone()[0]
+    if matched < 0.8 * len(b.zones):
+        raise ValueError("Right-of-way IDs no longer match most Digital Curb zones")
     b.sweeping()
     b.tow()
     b.meters()
@@ -344,4 +384,10 @@ def build(out):
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("output",type=Path)
-    build(p.parse_args().output)
+    p.add_argument("--street-edges-only", action="store_true", help="Build the app's offline reference for older city releases")
+    args=p.parse_args()
+    if args.street_edges_only:
+        with sqlite3.connect(args.output) as db:
+            build_street_edges(db)
+    else:
+        build(args.output)

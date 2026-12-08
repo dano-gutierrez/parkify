@@ -10,6 +10,8 @@ Tap a colored curb to see its current parking rules. Tap **Park here**, drag the
 
 ## Data releases
 
+The map draws policy segments whose blockface is an active block perimeter in SFMTA’s right-of-way inventory. Traffic islands and unassigned segments stay in the rule database for existing parking sessions. Each new city database carries the blockface index. Older downloads use the copy packaged with the app. [SFMTA curb classifications](https://services.sfmta.com/arcgis/rest/services/ROW/rightofway/MapServer/1)
+
 The daily GitHub Actions importer reads [SFMTA Digital Curb](https://data.sf.gov/d/wntw-x37e), [Public Works sweeping schedules](https://data.sf.gov/d/yhqp-riqs), [temporary tow postings](https://data.sf.gov/d/6r5h-j298), [meter inventory](https://data.sf.gov/d/8vzz-qzz9), [meter policies](https://data.sf.gov/d/qq7v-hds4), and [SFMTA holiday enforcement guidance](https://www.sfmta.com/getting-around/drive-park/holiday-enforcement-schedule). It deduplicates policies, builds a spatial SQLite index, checks integrity and coverage, and publishes compressed, checksum-verified parts. Each release becomes current after all parts are uploaded. [Current city release](https://github.com/dano-gutierrez/parkify/releases/latest)
 
 The app checks for updates on launch and when iOS grants background time. Posted signs take precedence. The city’s temporary tow inventory may lack current permits and exact frontage. Unknown conditions appear as **Check signs**. Nearby suggestions describe mapped restrictions and require checking the actual curb.

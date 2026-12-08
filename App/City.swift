@@ -50,6 +50,14 @@ final class City {
         (try? JSONDecoder().decode([String].self, from: Data(row(1).utf8))) ?? [])
     }
     City.query(db, "select name,value from meta") { dates[$0(0)] = $0(1) }
+    // Older releases use the bundled index until the next city download.
+    var hasStreetEdges = false
+    City.query(db, "select 1 from main.sqlite_master where type='table' and name='street_edge'") { _ in
+      hasStreetEdges = true
+    }
+    if !hasStreetEdges, let url = Bundle.main.url(forResource: "StreetEdges", withExtension: "sqlite") {
+      City.query(db, "attach database ? as bundled", text: url.path) { _ in }
+    }
     towCoverage = (Int(dates["towRecords"] ?? "") ?? 0) > 0
     holidays = exceptions
     generated = dates["generated"] ?? ""
@@ -100,9 +108,16 @@ final class City {
     }
     return values
   }
-  func nearby(_ p: Point, radius: Double) -> [Curb] {
+  func isStreetEdge(_ curb: Curb) -> Bool {
+    var found = false
+    Self.query(db, "select 1 from street_edge where block=?", text: curb.block) { _ in found = true }
+    return found
+  }
+
+  func nearby(_ p: Point, radius: Double, streetEdgesOnly: Bool = false) -> [Curb] {
+    let edge = streetEdgesOnly ? "and exists (select 1 from street_edge e where e.block=z.block)" : ""
     let sql =
-      "select z.id,z.uuid,z.block,z.street,z.cross1,z.cross2,z.side,z.cnn,z.line from bounds b join zone z on z.id=b.id where b.minX<=? and b.maxX>=? and b.minY<=? and b.maxY>=?"
+      "select z.id,z.uuid,z.block,z.street,z.cross1,z.cross2,z.side,z.cnn,z.line from bounds b join zone z on z.id=b.id where b.minX<=? and b.maxX>=? and b.minY<=? and b.maxY>=? \(edge)"
     return curbs(
       sql,
       numbers: [

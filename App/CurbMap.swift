@@ -27,8 +27,15 @@ extension CurbStatus {
     }
   }
 
-  var stroke: StrokeStyle {
-    StrokeStyle(lineWidth: 4, lineCap: .round, dash: self == .uncertain ? [2, 5] : [])
+  func stroke(width: CGFloat) -> StrokeStyle {
+    let dash: [CGFloat]
+    switch self {
+    case .prohibited: dash = [3 * width, width]
+    case .uncertain: dash = [0.5, 2 * width]
+    default: dash = []
+    }
+    return StrokeStyle(lineWidth: width, lineCap: self == .uncertain ? .round : .butt,
+                       lineJoin: .round, dash: dash)
   }
 }
 
@@ -85,6 +92,7 @@ private struct Neighborhood: Equatable {
   let minute: Int
   let permit: String
   let release: String
+  let streetLevel: Bool
 }
 
 struct CurbMap: View {
@@ -97,6 +105,7 @@ struct CurbMap: View {
 
   @State private var layers: [CurbLayer] = []
   @State private var cameraPosition: MapCamera?
+  @State private var metersPerPoint: Double = .infinity
   @State private var dropOrigin: CGPoint?
   @State private var draggedPoint: CGPoint?
   @State private var tappedPoint: Point?
@@ -104,7 +113,14 @@ struct CurbMap: View {
   @Environment(\.scenePhase) private var phase
 
   private var pin: Point? { store.selecting ? store.selected : store.session?.point }
-  private var selectedCurb: Curb? { store.selecting ? store.chosen : store.session?.curb }
+  private var selectedCurb: Curb? {
+    if store.selecting { return store.chosen }
+    guard let curb = store.session?.curb, store.city?.isStreetEdge(curb) == true else { return nil }
+    return curb
+  }
+  // At wider scales the opposite curbs of a narrow street collapse into a single stripe.
+  private var streetLevel: Bool { metersPerPoint <= 2 }
+  private var curbWidth: CGFloat { min(2.75, max(1, 1.1 / metersPerPoint)) }
   private var offers: [Alternative] { browsing ? store.alternatives : [] }
   private var inspected: Alternative? {
     guard let inspectedID else { return nil }
@@ -113,7 +129,7 @@ struct CurbMap: View {
   private var neighborhood: Neighborhood {
     Neighborhood(
       latitude: Int((center.y * 2400).rounded()), longitude: Int((center.x * 2000).rounded()),
-      minute: minute, permit: store.permit, release: store.dataStatus)
+      minute: minute, permit: store.permit, release: store.dataStatus, streetLevel: streetLevel)
   }
 
   var body: some View {
@@ -121,20 +137,20 @@ struct CurbMap: View {
       ZStack {
         Map(position: $camera) {
           UserAnnotation()
-          ForEach(layers) { layer in
+          ForEach(streetLevel ? layers : []) { layer in
             MapPolyline(layer.polyline).stroke(
-              layer.status.tint.opacity(browsing ? 0.4 : 1), style: layer.status.stroke)
+              layer.status.tint.opacity(browsing ? 0.4 : 1), style: layer.status.stroke(width: curbWidth))
           }
-          ForEach(offers) { offer in
+          ForEach(streetLevel ? offers : []) { offer in
             MapPolyline(coordinates: offer.curb.line.map(\.coordinate)).stroke(
-              .white, lineWidth: 10)
+              .white.opacity(0.85), lineWidth: curbWidth + 3)
             MapPolyline(coordinates: offer.curb.line.map(\.coordinate))
-              .stroke(offer.verdict.curbStatus(at: .now).tint, lineWidth: 6)
+              .stroke(offer.verdict.curbStatus(at: .now).tint, lineWidth: curbWidth + 1)
           }
-          if let curb = inspected?.curb ?? selectedCurb {
-            MapPolyline(coordinates: curb.line.map(\.coordinate)).stroke(.white, lineWidth: 10)
+          if streetLevel, let curb = inspected?.curb ?? selectedCurb {
+            MapPolyline(coordinates: curb.line.map(\.coordinate)).stroke(.white, lineWidth: curbWidth + 3)
             MapPolyline(coordinates: curb.line.map(\.coordinate))
-              .stroke(inspected?.verdict.curbStatus(at: .now).tint ?? parkInk, lineWidth: 6)
+              .stroke(inspected?.verdict.curbStatus(at: .now).tint ?? parkInk, lineWidth: curbWidth + 1)
           }
           ForEach(Array(offers.enumerated()), id: \.element.id) { index, offer in
             Annotation(offer.curb.title, coordinate: offer.point.coordinate) {
@@ -179,6 +195,11 @@ struct CurbMap: View {
         .onMapCameraChange(frequency: .continuous) { context in
           cameraPosition = context.camera
           center = Point(context.region.center)
+          if let mid = proxy.convert(context.camera.centerCoordinate, to: .local),
+            let sample = proxy.convert(CGPoint(x: mid.x + 20, y: mid.y), from: .local)
+          {
+            metersPerPoint = Point(context.camera.centerCoordinate).meters(to: Point(sample)) / 20
+          }
         }
         .onTapGesture(coordinateSpace: .local) { position in tapped(position, proxy: proxy) }
         if let pin, let screen = proxy.convert(pin.coordinate, to: .named("curbMap")) {
@@ -263,6 +284,7 @@ struct CurbMap: View {
       store.select(p)
       return
     }
+    guard streetLevel else { inspectedID = nil; return }
     let edge = proxy.convert(CGPoint(x: position.x + 13, y: position.y), from: .local)
     let reach = min(22, max(3, edge.map { p.meters(to: Point($0)) } ?? 8))
     let choices = browsing ? offers : layers.map(\.item)
@@ -286,7 +308,7 @@ struct CurbMap: View {
     let p = center
     let permit = store.permit
     let now = Date()
-    guard store.city != nil else {
+    guard streetLevel, store.city != nil else {
       layers = []
       return
     }
@@ -296,7 +318,7 @@ struct CurbMap: View {
       let stale = city.stale
       var cache: [[Rule]: Verdict] = [:]
       var result: [CurbLayer] = []
-      for curb in city.nearby(p, radius: 165).prefix(240) {
+      for curb in city.nearby(p, radius: 165, streetEdgesOnly: true).prefix(240) {
         if Task.isCancelled { return [] }
         let anchor = p.nearest(on: curb.line)
         let verdict =

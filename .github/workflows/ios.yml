@@ -16,6 +16,7 @@ jobs:
           sudo xcode-select -s "$xcode/Contents/Developer"
           xcodebuild -version
       - run: swift test
+      - run: python3 -m unittest discover -s Data
       - name: Build iPhone and widget
         run: xcodebuild -quiet -project Parkify.xcodeproj -scheme Parkify -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/device" CODE_SIGNING_ALLOWED=NO build
       - name: Launch on simulator

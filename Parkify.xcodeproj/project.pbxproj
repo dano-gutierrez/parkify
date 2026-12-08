@@ -19,6 +19,7 @@
 		000000000000000000000026 /* City.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000008 /* City.swift */; };
 		000000000000000000000027 /* Parking.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000009 /* Parking.swift */; };
 		000000000000000000000029 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000F /* Assets.xcassets */; };
+		A1BC00000000000000000022 /* StreetEdges.sqlite in Resources */ = {isa = PBXBuildFile; fileRef = A1BC00000000000000000004 /* StreetEdges.sqlite */; };
 		00000000000000000000002B /* ParkifyWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 000000000000000000000011 /* ParkifyWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		6CE75A9854E63034E3BADBBF /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 640D58D7D38097C0EFE32459 /* Foundation.framework */; };
 		784D47CE0ED25DEF27BD95F4 /* ParkingFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EC48342DD30091C1E527DF0 /* ParkingFlow.swift */; };
@@ -71,6 +72,7 @@
 		00000000000000000000000D /* Widget.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Config/Widget.plist; sourceTree = SOURCE_ROOT; };
 		00000000000000000000000E /* Parking.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Config/Parking.entitlements; sourceTree = SOURCE_ROOT; };
 		00000000000000000000000F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = App/Assets.xcassets; sourceTree = SOURCE_ROOT; };
+		A1BC00000000000000000004 /* StreetEdges.sqlite */ = {isa = PBXFileReference; lastKnownFileType = file; path = App/StreetEdges.sqlite; sourceTree = SOURCE_ROOT; };
 		000000000000000000000010 /* Parkify.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Parkify.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000011 /* ParkifyWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ParkifyWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		640D58D7D38097C0EFE32459 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS14.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
@@ -118,6 +120,7 @@
 				00000000000000000000000D /* Widget.plist */,
 				00000000000000000000000E /* Parking.entitlements */,
 				00000000000000000000000F /* Assets.xcassets */,
+				A1BC00000000000000000004 /* StreetEdges.sqlite */,
 				000000000000000000000012 /* Products */,
 				1700D0E315D95500A99C6B70 /* Frameworks */,
 				9EC48342DD30091C1E527DF0 /* ParkingFlow.swift */,
@@ -236,6 +239,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000029 /* Assets.xcassets in Resources */,
+				A1BC00000000000000000022 /* StreetEdges.sqlite in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
