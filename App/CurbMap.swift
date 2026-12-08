@@ -26,17 +26,6 @@ extension CurbStatus {
     case .uncertain: "questionmark.circle"
     }
   }
-
-  func stroke(width: CGFloat) -> StrokeStyle {
-    let dash: [CGFloat]
-    switch self {
-    case .prohibited: dash = [3 * width, width]
-    case .uncertain: dash = [0.5, 2 * width]
-    default: dash = []
-    }
-    return StrokeStyle(lineWidth: width, lineCap: self == .uncertain ? .round : .butt,
-                       lineJoin: .round, dash: dash)
-  }
 }
 
 // The photographed SF sign uses a red border and lettering on a white plate.
@@ -139,7 +128,8 @@ struct CurbMap: View {
           UserAnnotation()
           ForEach(streetLevel ? layers : []) { layer in
             MapPolyline(layer.polyline).stroke(
-              layer.status.tint.opacity(browsing ? 0.4 : 1), style: layer.status.stroke(width: curbWidth))
+              layer.status.tint.opacity(browsing ? 0.4 : 1),
+              style: StrokeStyle(lineWidth: curbWidth, lineCap: .butt, lineJoin: .round))
           }
           ForEach(streetLevel ? offers : []) { offer in
             MapPolyline(coordinates: offer.curb.line.map(\.coordinate)).stroke(
